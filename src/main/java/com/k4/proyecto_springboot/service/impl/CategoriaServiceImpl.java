@@ -6,24 +6,31 @@ import com.k4.proyecto_springboot.exception.ResourceNotFoundException;
 import com.k4.proyecto_springboot.model.Categoria;
 import com.k4.proyecto_springboot.repository.CategoriaRepository;
 import com.k4.proyecto_springboot.repository.ProductoRepository;
+import com.k4.proyecto_springboot.service.AuditoriaService;
 import com.k4.proyecto_springboot.service.CategoriaService;
+import com.k4.proyecto_springboot.model.TipoOperacionAuditoria;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class CategoriaServiceImpl implements CategoriaService {
     private final CategoriaRepository categoriaRepository;
     private final ProductoRepository productoRepository;
+    private final AuditoriaService auditoriaService;
 
     @Override
     public CategoriaResponse crear(CategoriaRequest request) {
         validarNombreDisponible(request.nombre(), null);
         Categoria categoria = new Categoria();
         categoria.setNombre(request.nombre().trim());
-        return toResponse(categoriaRepository.save(categoria));
+        CategoriaResponse response = toResponse(categoriaRepository.save(categoria));
+        auditoriaService.registrar(TipoOperacionAuditoria.INSERT, "Categoria", response.id(), null, response);
+        return response;
     }
 
     @Override
@@ -39,9 +46,12 @@ public class CategoriaServiceImpl implements CategoriaService {
     @Override
     public CategoriaResponse actualizar(Long id, CategoriaRequest request) {
         Categoria categoria = encontrar(id);
+        CategoriaResponse anterior = toResponse(categoria);
         validarNombreDisponible(request.nombre(), id);
         categoria.setNombre(request.nombre().trim());
-        return toResponse(categoriaRepository.save(categoria));
+        CategoriaResponse response = toResponse(categoriaRepository.save(categoria));
+        auditoriaService.registrar(TipoOperacionAuditoria.UPDATE, "Categoria", id, anterior, response);
+        return response;
     }
 
     @Override
@@ -49,7 +59,9 @@ public class CategoriaServiceImpl implements CategoriaService {
         if (productoRepository.existsByCategoriaId(id)) {
             throw new IllegalArgumentException("No se puede eliminar una categoría con productos asociados");
         }
-        categoriaRepository.delete(encontrar(id));
+        CategoriaResponse anterior = toResponse(encontrar(id));
+        categoriaRepository.deleteById(id);
+        auditoriaService.registrar(TipoOperacionAuditoria.DELETE, "Categoria", id, anterior, null);
     }
 
     private Categoria encontrar(Long id) {

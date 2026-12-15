@@ -8,23 +8,30 @@ import com.k4.proyecto_springboot.model.Producto;
 import com.k4.proyecto_springboot.repository.CategoriaRepository;
 import com.k4.proyecto_springboot.repository.ProductoRepository;
 import com.k4.proyecto_springboot.service.ProductoService;
+import com.k4.proyecto_springboot.service.AuditoriaService;
+import com.k4.proyecto_springboot.model.TipoOperacionAuditoria;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ProductoServiceImpl implements ProductoService {
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
+    private final AuditoriaService auditoriaService;
 
     @Override
     public ProductoResponse crear(ProductoRequest request) {
         validarSkuDisponible(request.sku(), null);
         Producto producto = new Producto();
         aplicar(request, producto);
-        return toResponse(productoRepository.save(producto));
+        ProductoResponse response = toResponse(productoRepository.save(producto));
+        auditoriaService.registrar(TipoOperacionAuditoria.INSERT, "Producto", response.id(), null, response);
+        return response;
     }
 
     @Override
@@ -40,14 +47,19 @@ public class ProductoServiceImpl implements ProductoService {
     @Override
     public ProductoResponse actualizar(Long id, ProductoRequest request) {
         Producto producto = encontrar(id);
+        ProductoResponse anterior = toResponse(producto);
         validarSkuDisponible(request.sku(), id);
         aplicar(request, producto);
-        return toResponse(productoRepository.save(producto));
+        ProductoResponse response = toResponse(productoRepository.save(producto));
+        auditoriaService.registrar(TipoOperacionAuditoria.UPDATE, "Producto", id, anterior, response);
+        return response;
     }
 
     @Override
     public void eliminar(Long id) {
-        productoRepository.delete(encontrar(id));
+        ProductoResponse anterior = toResponse(encontrar(id));
+        productoRepository.deleteById(id);
+        auditoriaService.registrar(TipoOperacionAuditoria.DELETE, "Producto", id, anterior, null);
     }
 
     private Producto encontrar(Long id) {
