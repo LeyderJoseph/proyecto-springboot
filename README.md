@@ -1,75 +1,137 @@
 # LogiTrack API
 
-Backend para la gestión de bodegas, calzado e inventario. Está construido con Java 21, Spring Boot, Spring Security, JWT, JPA y MySQL.
+LogiTrack es una API REST para administrar inventario de calzado en varias bodegas. Permite registrar productos y categorías, asignar empleados a una bodega, controlar existencias, registrar entradas, salidas y traslados, consultar reportes y conservar una auditoría de las operaciones.
+
+Está construida con Java 17, Spring Boot, Spring Security, JWT, JPA/Hibernate y MySQL. Incluye documentación interactiva con Swagger/OpenAPI.
+
+## Características
+
+- Autenticación JWT con roles `ADMIN` y `EMPLEADO`.
+- Gestión de bodegas, categorías, productos y usuarios.
+- Inventario por producto y bodega.
+- Entradas, salidas y traslados con validación de stock.
+- Auditoría, reportes y respuestas de error en español.
+
+## Arquitectura
+
+```text
+Cliente web / Swagger / Postman
+            |
+            v
+Controllers -> Services -> Repositories -> MySQL
+                  |
+                  +-> Seguridad JWT y auditoría
+```
+
+La aplicación separa HTTP, reglas de negocio y persistencia. El detalle se encuentra en [DOCUMENTACION.md](DOCUMENTACION.md).
 
 ## Requisitos
 
-- Java 21.
-- MySQL 8 activo en `localhost:3306`.
-- Base de datos `logitrack_db` creada.
-- IntelliJ IDEA.
+- JDK 17 o superior.
+- MySQL 8 o superior.
+- IntelliJ IDEA o una terminal de Windows.
 
-## Configuración local
+## Instalación y ejecución local
 
-En la configuración de ejecución de IntelliJ agrega estas variables de entorno:
+1. Crea la base de datos:
 
-```text
-DB_PASSWORD=TU_CONTRASENA_MYSQL
-JWT_SECRET=UNA_CLAVE_BASE64_DE_AL_MENOS_32_BYTES
-```
+   ```sql
+   CREATE DATABASE logitrack_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
 
-No incluyas esas claves en GitHub. Las entidades y tablas se crean/actualizan al ejecutar la aplicación durante desarrollo.
+2. En IntelliJ, abre **Run > Edit Configurations > Environment variables** y agrega:
 
-## Ejecutar
+   ```text
+   DB_HOST=localhost
+   DB_PORT=3306
+   DB_NAME=logitrack_db
+   DB_USER=root
+   DB_PASSWORD=TU_CONTRASENA_MYSQL
+   JWT_SECRET=CLAVE_BASE64_SEGURA_DE_AL_MENOS_32_BYTES
+   ```
 
-Abre el proyecto en IntelliJ y ejecuta `ProyectoSpringbootApplication`.
+3. Ejecuta `ProyectoSpringbootApplication`, o desde PowerShell:
 
-Al primer inicio se crea el administrador de desarrollo configurado en `application.properties`. Antes de un despliegue real, reemplaza sus datos usando `ADMIN_USERNAME`, `ADMIN_PASSWORD` y `ADMIN_EMAIL` como variables de entorno.
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
 
-## Documentación y pruebas manuales
+4. Abre Swagger: [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html).
 
-Con la aplicación iniciada, abre:
+Hibernate crea o ajusta las tablas al iniciar. Nunca subas contraseñas, tokens ni archivos `.env` a GitHub.
 
-- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+## Ejemplos de endpoints
 
-Primero usa `POST /auth/login`. Copia el token recibido y, en el botón **Authorize** de Swagger, escribe:
+### Inicio de sesión
 
-```text
-Bearer TU_TOKEN
-```
+```http
+POST /auth/login
+Content-Type: application/json
 
-## Roles
-
-| Acción | ADMIN | EMPLEADO activo |
-| --- | --- | --- |
-| Consultar catálogo, bodegas e inventario | Sí | Sí |
-| Crear, modificar o eliminar categorías, productos y bodegas | Sí | No |
-| Aprobar o cambiar estado de usuarios | Sí | No |
-| Registrar entrada, salida o traslado | Sí | Sí |
-| Consultar auditoría de movimientos | Sí | No |
-
-## Rutas principales
-
-- `POST /auth/register` — registro público; queda en estado `PENDIENTE`.
-- `POST /auth/login` — login público; solo permite cuentas `ACTIVO`.
-- `/api/usuarios` — aprobación y administración de usuarios, solo ADMIN.
-- `/api/categorias`, `/api/productos`, `/api/bodegas` — catálogo y ubicaciones.
-- `GET /api/inventarios` — existencias por bodega.
-- `POST /api/inventarios/movimientos` — `ENTRADA`, `SALIDA` o `TRASLADO`.
-- `GET /api/inventarios/movimientos` — auditoría ADMIN, con filtros `tipo`, `productoId`, `bodegaId`, `usuario`, `desde` y `hasta`.
-
-## Ejemplo: traslado
-
-```json
 {
-  "tipo": "TRASLADO",
-  "productoId": 1,
-  "bodegaOrigenId": 1,
-  "bodegaDestinoId": 2,
-  "cantidad": 3,
-  "observacion": "Traslado entre bodegas"
+  "username": "admin",
+  "password": "Admin123*"
 }
 ```
 
-El sistema no permite sacar o trasladar más unidades de las disponibles y registra quién realizó cada movimiento.
+Las rutas protegidas usan el encabezado `Authorization: Bearer TU_TOKEN`.
+
+### Crear una categoría (ADMIN)
+
+```http
+POST /api/categorias
+Authorization: Bearer TU_TOKEN
+Content-Type: application/json
+
+{ "nombre": "Running" }
+```
+
+### Registrar una entrada
+
+```http
+POST /api/inventarios/movimientos
+Authorization: Bearer TU_TOKEN
+Content-Type: application/json
+
+{
+  "tipo": "ENTRADA",
+  "productoId": 1,
+  "bodegaDestinoId": 1,
+  "cantidad": 10,
+  "observacion": "Recepción de mercancía"
+}
+```
+
+### Consultar reporte de stock bajo (ADMIN)
+
+```http
+GET /api/reportes/stock-bajo?limite=10
+Authorization: Bearer TU_TOKEN
+```
+
+## Rutas principales
+
+| Recurso | Rutas | Acceso |
+| --- | --- | --- |
+| Autenticación | `POST /auth/register`, `POST /auth/login` | Público |
+| Usuarios | `/api/usuarios` | ADMIN |
+| Catálogo | `/api/bodegas`, `/api/categorias`, `/api/productos` | Autenticado; cambios ADMIN |
+| Inventario | `/api/inventarios`, `/api/inventarios/movimientos` | ADMIN y EMPLEADO según su bodega |
+| Auditoría | `GET /api/auditorias` | ADMIN |
+| Reportes | `/api/reportes/*` | ADMIN |
+
+## Capturas de pruebas
+
+Swagger documenta y permite probar los endpoints protegidos con **Authorize**.
+
+![Prueba autenticada de la API](docs/images/swagger-prueba-autenticada.png)
+
+También se validaron movimientos de inventario desde Postman.
+
+![Consulta de movimientos en Postman](docs/images/postman-movimientos.png)
+
+## Despliegue
+
+Para Railway configura `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `JWT_SECRET`. El puerto se toma automáticamente desde `PORT`.
+
+Consulta [DOCUMENTACION.md](DOCUMENTACION.md) para el manual de usuario, la arquitectura y el uso del JWT.
