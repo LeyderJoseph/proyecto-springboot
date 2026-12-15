@@ -3,6 +3,7 @@ package com.k4.proyecto_springboot.controller;
 import com.k4.proyecto_springboot.dto.response.AuditoriaResponse;
 import com.k4.proyecto_springboot.model.TipoOperacionAuditoria;
 import com.k4.proyecto_springboot.service.AuditoriaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,6 +19,7 @@ import java.util.List;
 @RequestMapping("/api/auditorias")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Auditoría", description = "Trazabilidad de operaciones del sistema")
 public class AuditoriaController {
     private final AuditoriaService auditoriaService;
 

@@ -3,6 +3,7 @@ package com.k4.proyecto_springboot.controller;
 import com.k4.proyecto_springboot.dto.request.ProductoRequest;
 import com.k4.proyecto_springboot.dto.response.ProductoResponse;
 import com.k4.proyecto_springboot.service.ProductoService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/productos")
 @RequiredArgsConstructor
+@Tag(name = "Productos", description = "Gestión del catálogo de calzado")
 public class ProductoController {
     private final ProductoService productoService;
 

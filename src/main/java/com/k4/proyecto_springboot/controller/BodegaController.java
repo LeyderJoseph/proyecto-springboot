@@ -3,6 +3,7 @@ package com.k4.proyecto_springboot.controller;
 import com.k4.proyecto_springboot.dto.request.BodegaRequest;
 import com.k4.proyecto_springboot.dto.response.BodegaResponse;
 import com.k4.proyecto_springboot.service.BodegaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/bodegas")
 @RequiredArgsConstructor
+@Tag(name = "Bodegas", description = "Gestión de bodegas y sus encargados")
 public class BodegaController {
     private final BodegaService bodegaService;
 

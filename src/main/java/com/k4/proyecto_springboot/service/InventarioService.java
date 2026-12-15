@@ -11,5 +11,11 @@ import java.util.List;
 public interface InventarioService {
     MovimientoInventarioResponse registrarMovimiento(MovimientoInventarioRequest request, String username);
     List<InventarioBodegaResponse> listarExistencias(Long bodegaId);
-    List<MovimientoInventarioResponse> listarMovimientos(TipoMovimiento tipo, Long productoId, Long bodegaId, String usuario, LocalDateTime desde, LocalDateTime hasta);
+    List<MovimientoInventarioResponse> listarMovimientos(
+            TipoMovimiento tipo,
+            Long productoId,
+            Long bodegaId,
+            String usuario,
+            LocalDateTime desde,
+            LocalDateTime hasta);
 }

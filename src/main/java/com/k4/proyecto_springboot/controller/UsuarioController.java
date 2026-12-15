@@ -9,6 +9,7 @@ import com.k4.proyecto_springboot.model.Usuario;
 import com.k4.proyecto_springboot.repository.BodegaRepository;
 import com.k4.proyecto_springboot.repository.UsuarioRepository;
 import com.k4.proyecto_springboot.service.AuditoriaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,13 +22,16 @@ import java.util.List;
 @RequestMapping("/api/usuarios")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Usuarios", description = "Aprobación y asignación de usuarios")
 public class UsuarioController {
     private final UsuarioRepository usuarios;
     private final BodegaRepository bodegas;
     private final AuditoriaService auditoriaService;
 
     @GetMapping
-    public List<UsuarioResponse> listar() { return usuarios.findAll().stream().map(this::toResponse).toList(); }
+    public List<UsuarioResponse> listar() {
+        return usuarios.findAll().stream().map(this::toResponse).toList();
+    }
 
     @PatchMapping("/{id}/estado")
     @Transactional
@@ -52,6 +56,20 @@ public class UsuarioController {
         return response;
     }
 
-    private Usuario buscarUsuario(Long id) { return usuarios.findById(id).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + id)); }
-    private UsuarioResponse toResponse(Usuario usuario) { return new UsuarioResponse(usuario.getId(), usuario.getNombre(), usuario.getUsername(), usuario.getEmail(), usuario.getRol().name(), usuario.getEstado().name(), usuario.getBodega() == null ? null : usuario.getBodega().getId()); }
+    private Usuario buscarUsuario(Long id) {
+        return usuarios.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Usuario no encontrado: " + id));
+    }
+
+    private UsuarioResponse toResponse(Usuario usuario) {
+        return new UsuarioResponse(
+                usuario.getId(),
+                usuario.getNombre(),
+                usuario.getUsername(),
+                usuario.getEmail(),
+                usuario.getRol().name(),
+                usuario.getEstado().name(),
+                usuario.getBodega() == null ? null : usuario.getBodega().getId());
+    }
 }

@@ -13,8 +13,8 @@ import com.k4.proyecto_springboot.model.Usuario;
 import com.k4.proyecto_springboot.repository.BodegaRepository;
 import com.k4.proyecto_springboot.repository.InventarioBodegaRepository;
 import com.k4.proyecto_springboot.repository.MovimientoInventarioRepository;
-import com.k4.proyecto_springboot.service.AuditoriaService;
 import com.k4.proyecto_springboot.service.AccesoBodegaService;
+import com.k4.proyecto_springboot.service.AuditoriaService;
 import com.k4.proyecto_springboot.repository.ProductoRepository;
 import com.k4.proyecto_springboot.repository.UsuarioRepository;
 import com.k4.proyecto_springboot.service.InventarioService;
@@ -40,8 +40,10 @@ public class InventarioServiceImpl implements InventarioService {
 
     @Override
     public MovimientoInventarioResponse registrarMovimiento(MovimientoInventarioRequest request, String username) {
-        Producto producto = productoRepository.findById(request.getProductoId()).orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
-        Usuario usuario = usuarioRepository.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        Producto producto = productoRepository.findById(request.getProductoId())
+                .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
         Bodega origen = buscarBodega(request.getBodegaOrigenId());
         Bodega destino = buscarBodega(request.getBodegaDestinoId());
         validarMovimiento(request, origen, destino);
@@ -57,8 +59,14 @@ public class InventarioServiceImpl implements InventarioService {
         movimiento.setCantidad(request.getCantidad());
         movimiento.setObservacion(request.getObservacion());
         movimiento.setUsuario(usuario);
-        MovimientoInventarioResponse response = toResponse(movimientoRepository.save(movimiento));
-        auditoriaService.registrar(TipoOperacionAuditoria.INSERT, "MovimientoInventario", response.id(), null, response);
+        MovimientoInventarioResponse response = toResponse(
+                movimientoRepository.save(movimiento));
+        auditoriaService.registrar(
+                TipoOperacionAuditoria.INSERT,
+                "MovimientoInventario",
+                response.id(),
+                null,
+                response);
         return response;
     }
 
@@ -70,13 +78,21 @@ public class InventarioServiceImpl implements InventarioService {
             if (bodegaId != null) accesoBodegaService.validarAccesoBodega(bodegaId);
             bodegaId = bodegaPropia;
         }
-        List<InventarioBodega> existencias = bodegaId == null ? inventarioRepository.findAll() : inventarioRepository.findAllByBodegaId(bodegaId);
+        List<InventarioBodega> existencias = bodegaId == null
+                ? inventarioRepository.findAll()
+                : inventarioRepository.findAllByBodegaId(bodegaId);
         return existencias.stream().map(this::toInventarioResponse).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<MovimientoInventarioResponse> listarMovimientos(TipoMovimiento tipo, Long productoId, Long bodegaId, String usuario, LocalDateTime desde, LocalDateTime hasta) {
+    public List<MovimientoInventarioResponse> listarMovimientos(
+            TipoMovimiento tipo,
+            Long productoId,
+            Long bodegaId,
+            String usuario,
+            LocalDateTime desde,
+            LocalDateTime hasta) {
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
             throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");
         }
@@ -85,19 +101,36 @@ public class InventarioServiceImpl implements InventarioService {
             bodegaId = accesoBodegaService.bodegaDelEmpleado();
             usuario = null;
         }
-        return movimientoRepository.buscarParaAuditoria(tipo, productoId, bodegaId, usuario, desde, hasta).stream().map(this::toResponse).toList();
+        return movimientoRepository.buscarParaAuditoria(
+                        tipo, productoId, bodegaId, usuario, desde, hasta)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     private void validarMovimiento(MovimientoInventarioRequest request, Bodega origen, Bodega destino) {
         switch (request.getTipo()) {
-            case ENTRADA -> { if (origen != null || destino == null) throw new IllegalArgumentException("Una entrada requiere únicamente bodega destino"); }
-            case SALIDA -> { if (origen == null || destino != null) throw new IllegalArgumentException("Una salida requiere únicamente bodega origen"); }
-            case TRASLADO -> { if (origen == null || destino == null || origen.getId().equals(destino.getId())) throw new IllegalArgumentException("Un traslado requiere dos bodegas diferentes"); }
+            case ENTRADA -> {
+                if (origen != null || destino == null) {
+                    throw new IllegalArgumentException("Una entrada requiere únicamente bodega destino");
+                }
+            }
+            case SALIDA -> {
+                if (origen == null || destino != null) {
+                    throw new IllegalArgumentException("Una salida requiere únicamente bodega origen");
+                }
+            }
+            case TRASLADO -> {
+                if (origen == null || destino == null || origen.getId().equals(destino.getId())) {
+                    throw new IllegalArgumentException("Un traslado requiere dos bodegas diferentes");
+                }
+            }
         }
     }
 
     private Bodega buscarBodega(Long id) {
-        return id == null ? null : bodegaRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Bodega no encontrada"));
+        return id == null ? null : bodegaRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Bodega no encontrada"));
     }
 
     private void validarPermisoMovimiento(TipoMovimiento tipo, Bodega origen, Bodega destino) {
@@ -110,37 +143,76 @@ public class InventarioServiceImpl implements InventarioService {
     }
 
     private void descontar(Bodega bodega, Producto producto, Integer cantidad) {
-        InventarioBodega inventario = inventarioRepository.findByBodegaIdAndProductoId(bodega.getId(), producto.getId()).orElseThrow(() -> new IllegalArgumentException("No hay existencias de este producto en la bodega de origen"));
+        InventarioBodega inventario = inventarioRepository
+                .findByBodegaIdAndProductoId(bodega.getId(), producto.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No hay existencias de este producto en la bodega de origen"));
         if (inventario.getCantidad() < cantidad) throw new IllegalArgumentException("Existencias insuficientes para realizar el movimiento");
         InventarioBodegaResponse anterior = toInventarioResponse(inventario);
         inventario.setCantidad(inventario.getCantidad() - cantidad);
         InventarioBodegaResponse nuevo = toInventarioResponse(inventarioRepository.save(inventario));
-        auditoriaService.registrar(TipoOperacionAuditoria.UPDATE, "InventarioBodega", inventario.getId(), anterior, nuevo);
+        auditoriaService.registrar(
+                TipoOperacionAuditoria.UPDATE,
+                "InventarioBodega",
+                inventario.getId(),
+                anterior,
+                nuevo);
     }
 
     private void sumar(Bodega bodega, Producto producto, Integer cantidad) {
-        InventarioBodega inventarioExistente = inventarioRepository.findByBodegaIdAndProductoId(bodega.getId(), producto.getId()).orElse(null);
-        InventarioBodega inventario = inventarioExistente == null ? crearInventario(bodega, producto) : inventarioExistente;
-        InventarioBodegaResponse anterior = inventarioExistente == null ? null : toInventarioResponse(inventario);
+        InventarioBodega inventarioExistente = inventarioRepository
+                .findByBodegaIdAndProductoId(bodega.getId(), producto.getId())
+                .orElse(null);
+        InventarioBodega inventario = inventarioExistente == null
+                ? crearInventario(bodega, producto)
+                : inventarioExistente;
+        InventarioBodegaResponse anterior = inventarioExistente == null
+                ? null
+                : toInventarioResponse(inventario);
         inventario.setCantidad(inventario.getCantidad() + cantidad);
         InventarioBodegaResponse nuevo = toInventarioResponse(inventarioRepository.save(inventario));
-        auditoriaService.registrar(inventarioExistente == null ? TipoOperacionAuditoria.INSERT : TipoOperacionAuditoria.UPDATE,
-                "InventarioBodega", nuevo.id(), anterior, nuevo);
+        auditoriaService.registrar(
+                inventarioExistente == null
+                        ? TipoOperacionAuditoria.INSERT
+                        : TipoOperacionAuditoria.UPDATE,
+                "InventarioBodega",
+                nuevo.id(),
+                anterior,
+                nuevo);
     }
 
     private InventarioBodega crearInventario(Bodega bodega, Producto producto) {
-            InventarioBodega nuevo = new InventarioBodega();
-            nuevo.setBodega(bodega);
-            nuevo.setProducto(producto);
-            nuevo.setCantidad(0);
-            return nuevo;
+        InventarioBodega nuevo = new InventarioBodega();
+        nuevo.setBodega(bodega);
+        nuevo.setProducto(producto);
+        nuevo.setCantidad(0);
+        return nuevo;
     }
 
     private InventarioBodegaResponse toInventarioResponse(InventarioBodega i) {
-        return new InventarioBodegaResponse(i.getId(), i.getBodega().getId(), i.getBodega().getNombre(), i.getProducto().getId(), i.getProducto().getSku(), i.getProducto().getNombre(), i.getCantidad());
+        return new InventarioBodegaResponse(
+                i.getId(),
+                i.getBodega().getId(),
+                i.getBodega().getNombre(),
+                i.getProducto().getId(),
+                i.getProducto().getSku(),
+                i.getProducto().getNombre(),
+                i.getCantidad());
     }
 
     private MovimientoInventarioResponse toResponse(MovimientoInventario m) {
-        return new MovimientoInventarioResponse(m.getId(), m.getTipo(), m.getProducto().getId(), m.getProducto().getSku(), m.getBodegaOrigen() == null ? null : m.getBodegaOrigen().getId(), m.getBodegaOrigen() == null ? null : m.getBodegaOrigen().getNombre(), m.getBodegaDestino() == null ? null : m.getBodegaDestino().getId(), m.getBodegaDestino() == null ? null : m.getBodegaDestino().getNombre(), m.getCantidad(), m.getObservacion(), m.getFecha(), m.getUsuario().getUsername());
+        return new MovimientoInventarioResponse(
+                m.getId(),
+                m.getTipo(),
+                m.getProducto().getId(),
+                m.getProducto().getSku(),
+                m.getBodegaOrigen() == null ? null : m.getBodegaOrigen().getId(),
+                m.getBodegaOrigen() == null ? null : m.getBodegaOrigen().getNombre(),
+                m.getBodegaDestino() == null ? null : m.getBodegaDestino().getId(),
+                m.getBodegaDestino() == null ? null : m.getBodegaDestino().getNombre(),
+                m.getCantidad(),
+                m.getObservacion(),
+                m.getFecha(),
+                m.getUsuario().getUsername());
     }
 }

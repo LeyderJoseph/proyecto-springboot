@@ -5,6 +5,7 @@ import com.k4.proyecto_springboot.dto.response.InventarioBodegaResponse;
 import com.k4.proyecto_springboot.dto.response.MovimientoInventarioResponse;
 import com.k4.proyecto_springboot.model.TipoMovimiento;
 import com.k4.proyecto_springboot.service.InventarioService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/inventarios")
 @RequiredArgsConstructor
+@Tag(name = "Inventario", description = "Existencias y movimientos de inventario")
 public class InventarioController {
     private final InventarioService service;
 

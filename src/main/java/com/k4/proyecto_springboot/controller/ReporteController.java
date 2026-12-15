@@ -4,6 +4,7 @@ import com.k4.proyecto_springboot.dto.response.InventarioBodegaResponse;
 import com.k4.proyecto_springboot.dto.response.StockBodegaResponse;
 import com.k4.proyecto_springboot.dto.response.ProductoMasMovidoResponse;
 import com.k4.proyecto_springboot.service.ReporteService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ import java.util.List;
 @RequestMapping("/api/reportes")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Reportes", description = "Indicadores y reportes de inventario")
 public class ReporteController {
     private final ReporteService reporteService;
 

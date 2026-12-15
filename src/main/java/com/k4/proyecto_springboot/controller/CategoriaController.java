@@ -3,6 +3,7 @@ package com.k4.proyecto_springboot.controller;
 import com.k4.proyecto_springboot.dto.request.CategoriaRequest;
 import com.k4.proyecto_springboot.dto.response.CategoriaResponse;
 import com.k4.proyecto_springboot.service.CategoriaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/categorias")
 @RequiredArgsConstructor
+@Tag(name = "Categorías", description = "Gestión de categorías de productos")
 public class CategoriaController {
     private final CategoriaService categoriaService;
 
